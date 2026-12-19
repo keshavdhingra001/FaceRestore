@@ -1,4 +1,5 @@
 const CANVAS_SIZE = 512;
+const MASK_PAINT_COLOR = '#ff5a1f';
 
 const AppState = {
     imageToken: 0,
@@ -13,7 +14,8 @@ const AppState = {
     lastY: 0,
     isDrawingAllowed: false,
     compareValue: 50,
-    isComparing: false
+    isComparing: false,
+    lastCoverageTick: 0
 };
 
 const History = {
@@ -24,6 +26,7 @@ const History = {
         this.step += 1;
         this.stack = this.stack.slice(0, this.step);
         this.stack.push(data);
+        syncHistoryButtons();
         return this.step;
     },
 
@@ -38,6 +41,7 @@ const History = {
         if (this.step > 0) {
             this.step -= 1;
         }
+        syncHistoryButtons();
         return this.stack[this.step];
     },
 
@@ -45,17 +49,41 @@ const History = {
         if (this.step < this.stack.length - 1) {
             this.step += 1;
         }
+        syncHistoryButtons();
         return this.stack[this.step];
     },
 
     clear() {
         this.stack = [];
         this.step = -1;
+        syncHistoryButtons();
     }
 };
 
 function byId(id) {
     return document.getElementById(id);
+}
+
+function syncHistoryButtons() {
+    const undoBtn = byId('btn-undo');
+    const redoBtn = byId('btn-redo');
+    if (undoBtn) {
+        undoBtn.disabled = History.step <= 0;
+    }
+    if (redoBtn) {
+        redoBtn.disabled = History.step < 0 || History.step >= History.stack.length - 1;
+    }
+}
+
+function updateRangeTrack(input) {
+    if (!input) {
+        return;
+    }
+    const min = Number(input.min || 0);
+    const max = Number(input.max || 100);
+    const val = Number(input.value);
+    const pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
+    input.style.setProperty('--pct', `${pct}%`);
 }
 
 function showToast(message, type = 'success') {
@@ -75,8 +103,10 @@ function setStatus(message) {
     byId('status-line').textContent = message;
 }
 
-function setModelStatus(message) {
-    byId('model-status').textContent = message;
+function setModelStatus(message, state = 'idle') {
+    const el = byId('model-status');
+    el.textContent = message;
+    el.dataset.state = state;
 }
 
 function fillCanvas(canvas, img) {
@@ -107,13 +137,16 @@ function loadImage(src) {
     });
 }
 
-function dataURItoBlob(dataURI) {
-    const binary = atob(dataURI.split(',')[1]);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i += 1) {
-        bytes[i] = binary.charCodeAt(i);
-    }
-    return new Blob([bytes], { type: 'image/png' });
+function canvasToPngBlob(canvas) {
+    return new Promise((resolve, reject) => {
+        canvas.toBlob((blob) => {
+            if (blob) {
+                resolve(blob);
+            } else {
+                reject(new Error('Canvas encoding failed'));
+            }
+        }, 'image/png');
+    });
 }
 
 function blobToDataURI(blob) {
@@ -141,9 +174,13 @@ const Api = {
     },
 
     async inpaint(imageCanvas, maskCanvas, engine) {
+        const [imageBlob, maskBlob] = await Promise.all([
+            canvasToPngBlob(imageCanvas),
+            canvasToPngBlob(maskCanvas)
+        ]);
         const formData = new FormData();
-        formData.append('image', dataURItoBlob(imageCanvas.toDataURL('image/png')), 'image.png');
-        formData.append('mask', dataURItoBlob(maskCanvas.toDataURL('image/png')), 'mask.png');
+        formData.append('image', imageBlob, 'image.png');
+        formData.append('mask', maskBlob, 'mask.png');
         formData.append('engine', engine || '');
         const response = await fetch('/api/inpaint', { method: 'POST', body: formData });
         if (!response.ok) {
@@ -156,15 +193,16 @@ const Api = {
     },
 
     async detectFace(canvas) {
+        const imageBlob = await canvasToPngBlob(canvas);
         const formData = new FormData();
-        formData.append('image', dataURItoBlob(canvas.toDataURL('image/png')), 'image.png');
+        formData.append('image', imageBlob, 'image.png');
         return requestJson(await fetch('/api/detect', { method: 'POST', body: formData }));
     }
 };
 
 function computeMaskCoverage() {
     const canvas = byId('canvas-mask');
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
     const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
     let painted = 0;
     for (let i = 0; i < pixels.length; i += 4) {
@@ -177,7 +215,9 @@ function computeMaskCoverage() {
 
 function updateMaskCoverage(coverage = computeMaskCoverage()) {
     const pct = Math.round(coverage * 100);
-    byId('mask-coverage').textContent = `Mask ${pct}%`;
+    const pill = byId('mask-coverage');
+    pill.textContent = `Mask ${pct}%`;
+    pill.classList.toggle('has-mask', pct > 0);
     if (coverage >= 0.995) {
         setStatus('Full mask: the model has no source pixels to copy');
     }
@@ -188,11 +228,20 @@ function updateCompare(value) {
     const compare = byId('canvas-compare-source');
     const handle = byId('compare-handle');
     const slider = byId('compare-slider');
+    const labelBefore = byId('label-before');
+    const labelAfter = byId('label-after');
+
     AppState.compareValue = nextValue;
     compare.style.clipPath = `inset(0 ${100 - nextValue}% 0 0)`;
     handle.style.left = `${nextValue}%`;
     if (slider && Number(slider.value) !== nextValue) {
         slider.value = String(nextValue);
+    }
+    if (labelBefore) {
+        labelBefore.classList.toggle('faded', nextValue < 18);
+    }
+    if (labelAfter) {
+        labelAfter.classList.toggle('faded', nextValue > 82);
     }
 }
 
@@ -209,12 +258,14 @@ function bindCompareDrag() {
     const slider = byId('compare-slider');
 
     slider.addEventListener('input', event => updateCompare(Number(event.target.value)));
+    shell.addEventListener('dblclick', () => updateCompare(50));
 
     const beginCompare = (event) => {
         if (event.target.closest('.loading-overlay')) {
             return;
         }
         AppState.isComparing = true;
+        shell.classList.add('dragging');
         if (event.pointerId !== undefined && shell.setPointerCapture) {
             shell.setPointerCapture(event.pointerId);
         }
@@ -231,6 +282,7 @@ function bindCompareDrag() {
 
     const endCompare = (event) => {
         AppState.isComparing = false;
+        shell.classList.remove('dragging');
         if (event.pointerId !== undefined && shell.hasPointerCapture && shell.hasPointerCapture(event.pointerId)) {
             shell.releasePointerCapture(event.pointerId);
         }
@@ -255,7 +307,9 @@ function setProcessing(active) {
     AppState.isProcessing = active;
     byId('loading-overlay').classList.toggle('active', active);
     byId('result-panel').classList.toggle('processing', active);
-    setModelStatus(active ? 'Working' : 'Idle');
+    if (active) {
+        setModelStatus('Restoring...', 'working');
+    }
 }
 
 function setBrushMode(mode) {
@@ -263,22 +317,114 @@ function setBrushMode(mode) {
     document.querySelectorAll('.tool-btn[data-mode]').forEach((button) => {
         button.classList.toggle('active', button.dataset.mode === mode);
     });
+    const cursor = byId('brush-cursor');
+    if (cursor) {
+        cursor.classList.toggle('erase', mode === 'erase');
+    }
+}
+
+function updateBrushSize(value) {
+    const clamped = Math.max(2, Math.min(64, Number(value)));
+    AppState.brushWidth = clamped;
+    const slider = byId('brush-slider');
+    if (slider) {
+        slider.value = String(clamped);
+        updateRangeTrack(slider);
+    }
+    byId('brush-size').textContent = String(clamped);
+    syncBrushCursorSize();
+}
+
+function syncBrushCursorSize() {
+    const cursor = byId('brush-cursor');
+    const mask = byId('canvas-mask');
+    if (!cursor || !mask) {
+        return;
+    }
+    const rect = mask.getBoundingClientRect();
+    if (!rect.width) {
+        return;
+    }
+    const diameter = Math.max(8, (AppState.brushWidth / CANVAS_SIZE) * rect.width);
+    cursor.style.width = `${diameter}px`;
+    cursor.style.height = `${diameter}px`;
+}
+
+function clearRegionPreview() {
+    const preview = byId('canvas-preview');
+    if (!preview) {
+        return;
+    }
+    preview.getContext('2d').clearRect(0, 0, preview.width, preview.height);
+}
+
+function renderRegionPreview(regionName) {
+    const preview = byId('canvas-preview');
+    if (!preview || !AppState.faceData || !AppState.hasImage) {
+        return;
+    }
+    const ctx = preview.getContext('2d');
+    ctx.clearRect(0, 0, preview.width, preview.height);
+    const names = regionName.split(',');
+    ctx.save();
+    ctx.fillStyle = 'rgba(255, 90, 31, 0.22)';
+    ctx.strokeStyle = 'rgba(255, 90, 31, 0.95)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 4]);
+    for (const name of names) {
+        const r = AppState.faceData.regions[name];
+        if (r) {
+            ctx.beginPath();
+            ctx.ellipse(r.cx, r.cy, r.rx, r.ry, r.angle * Math.PI / 180, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+        }
+    }
+    ctx.restore();
 }
 
 const DrawEngine = {
     init(maskCanvas, outCanvas) {
         this.maskCanvas = maskCanvas;
-        this.maskCtx = maskCanvas.getContext('2d');
+        this.maskCtx = maskCanvas.getContext('2d', { willReadFrequently: true });
         this.outCanvas = outCanvas;
         this.bindEvents();
     },
 
     bindEvents() {
         const canvas = this.maskCanvas;
-        canvas.addEventListener('mousedown', event => this.onStart(event));
-        canvas.addEventListener('mousemove', event => this.onMove(event));
+        const cursor = byId('brush-cursor');
+
+        const moveCursor = (event) => {
+            if (!cursor || !AppState.isDrawingAllowed) {
+                return;
+            }
+            const rect = canvas.getBoundingClientRect();
+            const diameter = Math.max(8, (AppState.brushWidth / CANVAS_SIZE) * rect.width);
+            const x = event.clientX - rect.left - diameter / 2;
+            const y = event.clientY - rect.top - diameter / 2;
+            cursor.style.width = `${diameter}px`;
+            cursor.style.height = `${diameter}px`;
+            cursor.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+            cursor.classList.add('visible');
+        };
+
+        canvas.addEventListener('mouseenter', moveCursor);
+        canvas.addEventListener('mousemove', (event) => {
+            moveCursor(event);
+            this.onMove(event);
+        });
+        canvas.addEventListener('mousedown', (event) => {
+            moveCursor(event);
+            this.onStart(event);
+        });
         canvas.addEventListener('mouseup', () => this.onEnd());
-        canvas.addEventListener('mouseleave', () => this.onEnd());
+        canvas.addEventListener('mouseleave', () => {
+            if (cursor) {
+                cursor.classList.remove('visible');
+            }
+            this.onEnd();
+        });
         canvas.addEventListener('touchstart', event => {
             event.preventDefault();
             this.onStart(event);
@@ -305,8 +451,8 @@ const DrawEngine = {
     withBrush(mode, draw) {
         this.maskCtx.save();
         this.maskCtx.globalCompositeOperation = mode === 'erase' ? 'destination-out' : 'source-over';
-        this.maskCtx.fillStyle = 'white';
-        this.maskCtx.strokeStyle = 'white';
+        this.maskCtx.fillStyle = MASK_PAINT_COLOR;
+        this.maskCtx.strokeStyle = MASK_PAINT_COLOR;
         draw();
         this.maskCtx.restore();
     },
@@ -316,10 +462,16 @@ const DrawEngine = {
             return;
         }
         AppState.mousePressed = true;
+        const panel = byId('source-panel');
+        if (panel) {
+            panel.classList.add('painting');
+            panel.classList.toggle('erasing', AppState.brushMode === 'erase');
+        }
         const coords = this.getCoords(event);
         this.drawDot(coords.x, coords.y, AppState.brushMode);
         AppState.lastX = coords.x;
         AppState.lastY = coords.y;
+        AppState.lastCoverageTick = performance.now();
         updateMaskCoverage();
     },
 
@@ -331,7 +483,11 @@ const DrawEngine = {
         this.drawLine(AppState.lastX, AppState.lastY, coords.x, coords.y, AppState.brushMode);
         AppState.lastX = coords.x;
         AppState.lastY = coords.y;
-        updateMaskCoverage();
+        const now = performance.now();
+        if (now - AppState.lastCoverageTick >= 140) {
+            AppState.lastCoverageTick = now;
+            updateMaskCoverage();
+        }
     },
 
     onEnd() {
@@ -339,6 +495,10 @@ const DrawEngine = {
             return;
         }
         AppState.mousePressed = false;
+        const panel = byId('source-panel');
+        if (panel) {
+            panel.classList.remove('painting', 'erasing');
+        }
         this.applyMask();
     },
 
@@ -381,22 +541,25 @@ const DrawEngine = {
         const stepId = History.push({ mask: this.maskCanvas.toDataURL('image/png'), coverage });
         updateMaskCoverage(coverage);
         setProcessing(true);
-        setStatus(coverage >= 0.995 ? 'Nothing left to copy from, filling from the face prior' : 'Restoring selected area');
+        setStatus(coverage >= 0.995 ? 'Nothing left to copy from, filling from the face prior' : 'Restoring selected area...');
+        const t0 = performance.now();
 
         try {
             const data = await Api.inpaint(byId('canvas-in'), this.maskCanvas, AppState.engine);
             if (token !== AppState.imageToken) {
                 return;
             }
+            const elapsedSec = ((performance.now() - t0) / 1000).toFixed(2);
             History.update(stepId, 'result', data.result);
             if (History.step === stepId) {
                 const img = await loadImage(data.result);
                 fillCanvas(this.outCanvas, img);
-                setModelStatus('Ready');
+                setModelStatus(`Ready · ${elapsedSec}s`, 'ready');
             }
-            setStatus(data.faceFound || coverage === 0 ? 'Result ready' : 'Result ready (no face found, used the whole image)');
+            setStatus(data.faceFound || coverage === 0 ? `Result ready in ${elapsedSec}s` : `Result ready in ${elapsedSec}s (no face found, used full frame)`);
         } catch (error) {
             showToast(`Restore failed: ${error.message}`, 'error');
+            setModelStatus('Error', 'idle');
             setStatus('Restore failed');
         } finally {
             setProcessing(false);
@@ -410,6 +573,7 @@ async function applyInitialState(img) {
     const canvasOut = byId('canvas-out');
     const canvasCompare = byId('canvas-compare-source');
 
+    clearRegionPreview();
     fillCanvas(canvasIn, img);
     fillCanvas(canvasOut, img);
     fillCanvas(canvasCompare, img);
@@ -429,12 +593,13 @@ async function applyInitialState(img) {
         coverage: 0
     });
     updateMaskCoverage(0);
-    setStatus('Ready');
+    setModelStatus('Ready', 'ready');
+    setStatus('Paint over any area or pick a Face Region to restore');
     detectFaceRegions(AppState.imageToken);
 }
 
 async function pickRandom() {
-    setStatus('Loading sample image');
+    setStatus('Loading sample image...');
     try {
         const img = await loadImage(`/api/sample?t=${Date.now()}`);
         await applyInitialState(img);
@@ -479,6 +644,7 @@ function applyFaceRegionMask(regionName) {
     if (!AppState.faceData || !AppState.isDrawingAllowed || AppState.isProcessing) {
         return;
     }
+    clearRegionPreview();
     const names = regionName.split(',');
     for (const name of names) {
         const r = AppState.faceData.regions[name];
@@ -512,7 +678,7 @@ async function doRedo() {
 
 async function doClear() {
     const canvasMask = byId('canvas-mask');
-    canvasMask.getContext('2d').clearRect(0, 0, canvasMask.width, canvasMask.height);
+    canvasMask.getContext('2d', { willReadFrequently: true }).clearRect(0, 0, canvasMask.width, canvasMask.height);
     const source = await loadImage(byId('canvas-in').toDataURL('image/png'));
     fillCanvas(byId('canvas-out'), source);
     History.clear();
@@ -522,6 +688,7 @@ async function doClear() {
         coverage: 0
     });
     updateMaskCoverage(0);
+    setModelStatus('Ready', 'ready');
     setStatus('Mask cleared');
 }
 
@@ -530,8 +697,8 @@ function doFillMask() {
         return;
     }
     const canvasMask = byId('canvas-mask');
-    const ctx = canvasMask.getContext('2d');
-    ctx.fillStyle = 'white';
+    const ctx = canvasMask.getContext('2d', { willReadFrequently: true });
+    ctx.fillStyle = MASK_PAINT_COLOR;
     ctx.fillRect(0, 0, canvasMask.width, canvasMask.height);
     updateMaskCoverage(1);
     showToast('Full fill uses the face prior only', 'warning');
@@ -547,6 +714,7 @@ function saveResult() {
     link.href = byId('canvas-out').toDataURL('image/png');
     link.download = 'facerestore_result.png';
     link.click();
+    showToast('Exported facerestore_result.png', 'success');
 }
 
 function initDragDrop() {
@@ -626,18 +794,24 @@ document.addEventListener('DOMContentLoaded', () => {
         button.addEventListener('click', () => setBrushMode(button.dataset.mode));
     });
 
-    byId('brush-slider').addEventListener('input', (event) => {
-        AppState.brushWidth = Number(event.target.value);
-        byId('brush-size').textContent = event.target.value;
+    const brushSlider = byId('brush-slider');
+    const opacitySlider = byId('mask-opacity');
+    updateRangeTrack(brushSlider);
+    updateRangeTrack(opacitySlider);
+
+    brushSlider.addEventListener('input', (event) => {
+        updateBrushSize(event.target.value);
     });
 
-    byId('mask-opacity').addEventListener('input', (event) => {
+    opacitySlider.addEventListener('input', (event) => {
         byId('canvas-mask').style.opacity = String(Number(event.target.value) / 100);
         byId('opacity-value').textContent = event.target.value;
+        updateRangeTrack(opacitySlider);
     });
 
     bindCompareDrag();
     updateCompare(Number(byId('compare-slider').value));
+    syncHistoryButtons();
 
     byId('btn-undo').addEventListener('click', doUndo);
     byId('btn-redo').addEventListener('click', doRedo);
@@ -646,20 +820,47 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.querySelectorAll('.region-btn').forEach((button) => {
         button.addEventListener('click', () => applyFaceRegionMask(button.dataset.region));
+        button.addEventListener('mouseenter', () => renderRegionPreview(button.dataset.region));
+        button.addEventListener('focus', () => renderRegionPreview(button.dataset.region));
+        button.addEventListener('mouseleave', clearRegionPreview);
+        button.addEventListener('blur', clearRegionPreview);
     });
 
     document.addEventListener('keydown', (event) => {
+        const tag = event.target && event.target.tagName;
+        const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+
         if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
             event.preventDefault();
-            doUndo();
+            if (event.shiftKey) {
+                doRedo();
+            } else {
+                doUndo();
+            }
+            return;
         }
         if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'y') {
             event.preventDefault();
             doRedo();
+            return;
         }
         if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
             event.preventDefault();
             saveResult();
+            return;
+        }
+        if (typing || event.ctrlKey || event.metaKey || event.altKey) {
+            return;
+        }
+        const key = event.key.toLowerCase();
+        if (key === 'b') {
+            setBrushMode('mask');
+        } else if (key === 'e') {
+            setBrushMode('erase');
+        } else if (key === '[') {
+            updateBrushSize(AppState.brushWidth - 4);
+        } else if (key === ']') {
+            updateBrushSize(AppState.brushWidth + 4);
         }
     });
 

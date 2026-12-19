@@ -3,54 +3,69 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="FaceRestore Studio - face masking and reconstruction workspace">
-    <title>FaceRestore Studio</title>
+    <meta name="description" content="FaceRestore - face masking and reconstruction darkroom">
+    <title>FaceRestore</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/static/style.css?v=6">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css?v=9">
 </head>
 <body>
-    <nav class="topbar">
-        <a class="brand" href="/" aria-label="FaceRestore Studio">
-            <span class="brand-name">FaceRestore</span>
-        </a>
-        <div class="topbar-actions">
-            <label class="engine-picker">
-                <span>Model</span>
-                <select id="engine-select" aria-label="Model"></select>
-            </label>
-            <button class="btn btn-pick-random" type="button">Sample</button>
-            <button class="btn btn-load" type="button">Upload</button>
-            <button class="btn btn-save" type="button">Export</button>
+    <header class="topbar">
+        <div class="topbar-inner">
+            <a class="brand" href="/" aria-label="FaceRestore">
+                <span class="brand-dot" aria-hidden="true"></span>
+                <span class="brand-name">FACERESTORE</span>
+            </a>
+
+            <div class="topbar-actions">
+                <label class="engine-picker" title="Select restoration model">
+                    <span class="engine-label">MODEL</span>
+                    <select id="engine-select" aria-label="Model"></select>
+                </label>
+
+                <button class="btn btn-pick-random" type="button" title="Load a random portrait sample">Sample</button>
+                <button class="btn btn-load" type="button" title="Upload a portrait image">Upload</button>
+                <button class="btn btn-save" type="button" title="Export restored PNG (Ctrl+S)">Export</button>
+            </div>
         </div>
-    </nav>
+    </header>
 
     <main class="workspace" id="workspace">
         <section class="stage">
-            <div class="canvas-panel">
+            <article class="canvas-panel" id="source-panel">
                 <div class="panel-head">
-                    <span class="panel-title">Source</span>
-                    <span class="panel-meta" id="mask-coverage">Mask 0%</span>
+                    <div class="panel-heading">
+                        <span class="panel-index">01</span>
+                        <span class="panel-title">Source</span>
+                        <span class="panel-res">512&times;512</span>
+                    </div>
+                    <span class="panel-meta coverage-pill" id="mask-coverage">Mask 0%</span>
                 </div>
                 <div class="canvas-shell" id="source-shell">
                     <canvas id="canvas-in" width="512" height="512"></canvas>
                     <canvas id="canvas-mask" width="512" height="512"></canvas>
+                    <canvas id="canvas-preview" width="512" height="512" aria-hidden="true"></canvas>
+                    <div class="brush-cursor" id="brush-cursor" aria-hidden="true"></div>
                     <div class="empty-state" id="empty-state">Drop an image or choose Sample</div>
                 </div>
-            </div>
+            </article>
 
-            <div class="canvas-panel" id="result-panel">
+            <article class="canvas-panel" id="result-panel">
                 <div class="panel-head">
-                    <span class="panel-title">Restored</span>
-                    <span class="panel-meta" id="model-status">Idle</span>
+                    <div class="panel-heading">
+                        <span class="panel-index">02</span>
+                        <span class="panel-title">Restored</span>
+                        <span class="panel-hint">Drag split to compare</span>
+                    </div>
+                    <span class="panel-meta status-pill" id="model-status">Idle</span>
                 </div>
                 <div class="canvas-shell result-shell" id="result-shell">
                     <canvas id="canvas-out" width="512" height="512"></canvas>
                     <canvas id="canvas-compare-source" width="512" height="512"></canvas>
                     <div class="compare-labels" aria-hidden="true">
-                        <span>Before</span>
-                        <span>After</span>
+                        <span id="label-before">Before</span>
+                        <span id="label-after">After</span>
                     </div>
                     <input
                         class="compare-range"
@@ -61,53 +76,64 @@
                         value="50"
                         aria-label="Before and after comparison"
                     >
-                    <span class="compare-handle" id="compare-handle"></span>
+                    <span class="compare-handle" id="compare-handle" aria-hidden="true">
+                        <span class="compare-knob">
+                            <svg viewBox="0 0 16 16" width="12" height="12" fill="none">
+                                <path d="M5.5 4.5L2.5 8l3 3.5M10.5 4.5L13.5 8l-3 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/>
+                            </svg>
+                        </span>
+                    </span>
                     <div class="loading-overlay" id="loading-overlay">
-                        <div class="loader"></div>
-                        <span>Restoring</span>
+                        <div class="progress-track" aria-hidden="true">
+                            <div class="progress-bar"></div>
+                        </div>
+                        <span class="loading-label">Restoring</span>
                     </div>
                 </div>
-            </div>
+            </article>
         </section>
 
         <section class="control-strip" aria-label="Mask controls">
             <div class="control-group segmented" role="group" aria-label="Brush mode">
-                <button class="tool-btn active" type="button" data-mode="mask">Mask</button>
-                <button class="tool-btn" type="button" data-mode="erase">Erase</button>
+                <button class="tool-btn active" type="button" data-mode="mask" title="Paint mask (B)">Mask</button>
+                <button class="tool-btn" type="button" data-mode="erase" title="Erase mask (E)">Erase</button>
             </div>
 
-            <label class="slider-control">
-                <span>Brush</span>
-                <input type="range" id="brush-slider" min="2" max="64" value="18">
-                <output id="brush-size">18</output>
-            </label>
+            <div class="sliders-cluster">
+                <label class="slider-control" title="Brush size ([ and ] keys)">
+                    <span class="slider-label">Brush</span>
+                    <input type="range" id="brush-slider" min="2" max="64" value="18">
+                    <output id="brush-size">18</output>
+                </label>
 
-            <label class="slider-control">
-                <span>Overlay</span>
-                <input type="range" id="mask-opacity" min="15" max="95" value="72">
-                <output id="opacity-value">72</output>
-            </label>
+                <label class="slider-control" title="Mask overlay opacity">
+                    <span class="slider-label">Overlay</span>
+                    <input type="range" id="mask-opacity" min="15" max="95" value="72">
+                    <output id="opacity-value">72</output>
+                </label>
+            </div>
 
-            <div class="control-group">
-                <button class="btn ghost" id="btn-undo" type="button" title="Undo">Undo</button>
-                <button class="btn ghost" id="btn-redo" type="button" title="Redo">Redo</button>
+            <div class="control-group actions-group">
+                <button class="btn ghost" id="btn-undo" type="button" title="Undo (Ctrl+Z)">Undo</button>
+                <button class="btn ghost" id="btn-redo" type="button" title="Redo (Ctrl+Y)">Redo</button>
+                <span class="divider" aria-hidden="true"></span>
                 <button class="btn ghost" id="btn-clear" type="button" title="Clear mask">Clear</button>
                 <button class="btn ghost" id="btn-fill" type="button" title="Mask the whole image">Fill</button>
             </div>
         </section>
 
-        <section class="control-strip lower-strip" aria-label="Review controls">
-            <div class="status-line" id="status-line">Loading sample image</div>
-        </section>
-
         <section class="face-tools hidden" id="face-tools" aria-label="Face region masks">
-            <div class="panel-head">
-                <span class="panel-title">Face Regions</span>
-                <span class="panel-meta">Auto masks</span>
+            <div class="panel-head face-head">
+                <div class="panel-heading">
+                    <span class="panel-index">03</span>
+                    <span class="panel-title">Face Regions</span>
+                    <span class="panel-hint">Hover to preview &middot; Click to mask</span>
+                </div>
+                <span class="panel-meta">Auto mask</span>
             </div>
             <div class="region-grid">
                 <!-- Left and right as seen in the picture; region names are the subject's side. -->
-                <button class="region-btn" type="button" data-region="right_eye,left_eye">Both eyes</button>
+                <button class="region-btn featured" type="button" data-region="right_eye,left_eye">Both eyes</button>
                 <button class="region-btn" type="button" data-region="right_eye">Left eye</button>
                 <button class="region-btn" type="button" data-region="left_eye">Right eye</button>
                 <button class="region-btn" type="button" data-region="nose">Nose</button>
@@ -116,6 +142,16 @@
                 <button class="region-btn" type="button" data-region="right_cheek">Left cheek</button>
                 <button class="region-btn" type="button" data-region="left_cheek">Right cheek</button>
                 <button class="region-btn" type="button" data-region="chin">Chin</button>
+            </div>
+        </section>
+
+        <section class="control-strip lower-strip" aria-label="Review controls">
+            <div class="status-line" id="status-line">Loading sample image</div>
+            <div class="shortcut-hints" aria-hidden="true">
+                <span><kbd>B</kbd><kbd>E</kbd> Mode</span>
+                <span><kbd>[</kbd><kbd>]</kbd> Size</span>
+                <span><kbd>Ctrl+Z</kbd> Undo</span>
+                <span><kbd>Ctrl+S</kbd> Export</span>
             </div>
         </section>
     </main>
@@ -130,6 +166,6 @@
     <div id="toast-container" class="toast-container" aria-live="polite"></div>
     <input type="file" id="file-upload" accept="image/*" hidden>
 
-    <script src="/static/main.js?v=7"></script>
+    <script src="/static/main.js?v=9"></script>
 </body>
 </html>
