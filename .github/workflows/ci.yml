@@ -122,4 +122,10 @@ jobs:
           file: ./Dockerfile
           platforms: linux/amd64
           push: true
-          tags: ghcr.io/keshavdhingra001/facerestore:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          labels: |
+            org.opencontainers.image.source=https://github.com/keshavdhingra001/FaceRestore
+          tags: |
+            ghcr.io/keshavdhingra001/facerestore:latest
+            ghcr.io/keshavdhingra001/facerestore:${{ github.sha }}
