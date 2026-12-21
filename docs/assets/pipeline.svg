@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="FaceRestore stateless face alignment and inpainting pipeline">
+  <defs>
+    <marker id="arrow-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#ff5a1f"/>
+    </marker>
+    <marker id="arrow-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#6b6b6b"/>
+    </marker>
+    <linearGradient id="accent-glow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ff5a1f" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#ff5a1f" stop-opacity="0.02"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Outer darkroom frame -->
+  <rect x="0.5" y="0.5" width="1199" height="319" rx="4" fill="#0a0a0a" stroke="#262626" stroke-width="1"/>
+
+  <!-- Subtle top header bar -->
+  <rect x="1" y="1" width="1198" height="44" fill="#0e0e0e"/>
+  <line x1="1" y1="45" x2="1199" y2="45" stroke="#222222" stroke-width="1"/>
+
+  <!-- Brand mark -->
+  <rect x="24" y="18" width="9" height="9" rx="1" fill="#ff5a1f"/>
+  <text x="42" y="27" fill="#ededed" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="600" letter-spacing="1.8">FACERESTORE</text>
+  <line x1="176" y1="15" x2="176" y2="31" stroke="#2a2a2a" stroke-width="1"/>
+  <text x="190" y="27" fill="#787878" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" letter-spacing="0.8">INFERENCE PIPELINE</text>
+
+  <!-- Right header pill -->
+  <rect x="916" y="13" width="260" height="20" rx="2" fill="#141414" stroke="#262626" stroke-width="1"/>
+  <text x="1046" y="26.5" text-anchor="middle" fill="#8f8f8f" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" letter-spacing="0.6">STATELESS · ZERO SERVER STORAGE</text>
+
+  <!-- Stage 01: DETECT -->
+  <g transform="translate(24, 68)">
+    <rect x="0" y="0" width="206" height="178" rx="2" fill="#111111" stroke="#262626" stroke-width="1"/>
+    <text x="14" y="24" fill="#ff5a1f" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600">01</text>
+    <text x="36" y="24" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="0.6">DETECT</text>
+    <line x1="14" y1="36" x2="192" y2="36" stroke="#1f1f1f" stroke-width="1"/>
+
+    <text x="14" y="58" fill="#ededed" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600">YuNet ONNX</text>
+    <text x="14" y="78" fill="#8f8f8f" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11">Locates primary face &amp;</text>
+    <text x="14" y="94" fill="#8f8f8f" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11">5 facial landmarks</text>
+
+    <rect x="14" y="114" width="178" height="22" rx="2" fill="#171717" stroke="#262626" stroke-width="1"/>
+    <text x="103" y="128.5" text-anchor="middle" fill="#b3b3b3" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">eyes · nose · mouth</text>
+
+    <rect x="14" y="144" width="178" height="22" rx="2" fill="#171717" stroke="#262626" stroke-width="1"/>
+    <text x="103" y="158.5" text-anchor="middle" fill="#8f8f8f" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">9 auto-mask ellipses</text>
+  </g>
+
+  <!-- Connector 01 -> 02 -->
+  <line x1="232" y1="157" x2="256" y2="157" stroke="#ff5a1f" stroke-width="1.5" marker-end="url(#arrow-orange)"/>
+
+  <!-- Stage 02: ALIGN -->
+  <g transform="translate(260, 68)">
+    <rect x="0" y="0" width="206" height="178" rx="2" fill="#111111" stroke="#262626" stroke-width="1"/>
+    <text x="14" y="24" fill="#ff5a1f" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600">02</text>
+    <text x="36" y="24" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="0.6">ALIGN</text>
+    <line x1="14" y1="36" x2="192" y2="36" stroke="#1f1f1f" stroke-width="1"/>
+
+    <text x="14" y="58" fill="#ededed" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600">Similarity Transform</text>
+    <text x="14" y="78" fill="#8f8f8f" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11">LMEDS affine warp to</text>
+    <text x="14" y="94" fill="#8f8f8f" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11">training crop geometry</text>
+
+    <rect x="14" y="114" width="178" height="22" rx="2" fill="#171717" stroke="#262626" stroke-width="1"/>
+    <text x="103" y="128.5" text-anchor="middle" fill="#b3b3b3" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">512x512 FFHQ template</text>
+
+    <rect x="14" y="144" width="178" height="22" rx="2" fill="#171717" stroke="#262626" stroke-width="1"/>
+    <text x="103" y="158.5" text-anchor="middle" fill="#8f8f8f" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">256x256 CelebA template</text>
+  </g>
+
+  <!-- Connector 02 -> 03 -->
+  <line x1="468" y1="157" x2="492" y2="157" stroke="#ff5a1f" stroke-width="1.5" marker-end="url(#arrow-orange)"/>
+
+  <!-- Stage 03: INPAINT (Featured / Active Orange Frame) -->
+  <g transform="translate(496, 68)">
+    <rect x="0" y="0" width="212" height="178" rx="2" fill="#131313" stroke="#ff5a1f" stroke-width="1.2"/>
+    <rect x="1" y="1" width="210" height="36" fill="url(#accent-glow)"/>
+    <text x="14" y="24" fill="#ff5a1f" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600">03</text>
+    <text x="36" y="24" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="0.6">INPAINT</text>
+    <rect x="136" y="11" width="62" height="17" rx="2" fill="#ff5a1f"/>
+    <text x="167" y="22.5" text-anchor="middle" fill="#0a0a0a" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9" font-weight="700">ENGINES</text>
+    <line x1="14" y1="36" x2="198" y2="36" stroke="#2b1b15" stroke-width="1"/>
+
+    <rect x="14" y="48" width="184" height="24" rx="2" fill="#1d1310" stroke="#ff5a1f" stroke-opacity="0.55" stroke-width="1"/>
+    <text x="24" y="63.5" fill="#ffffff" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="600">codeformer</text>
+    <text x="188" y="63.5" text-anchor="end" fill="#ff5a1f" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5">DEFAULT</text>
+
+    <rect x="14" y="79" width="184" height="24" rx="2" fill="#171717" stroke="#262626" stroke-width="1"/>
+    <text x="24" y="94.5" fill="#ededed" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">facerestore</text>
+    <text x="188" y="94.5" text-anchor="end" fill="#8f8f8f" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5">PConv+SA</text>
+
+    <rect x="14" y="110" width="184" height="24" rx="2" fill="#171717" stroke="#262626" stroke-width="1"/>
+    <text x="24" y="125.5" fill="#cccccc" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">upstream</text>
+    <text x="188" y="125.5" text-anchor="end" fill="#8f8f8f" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5">PConv 2019</text>
+
+    <rect x="14" y="141" width="184" height="24" rx="2" fill="#171717" stroke="#262626" stroke-width="1"/>
+    <text x="24" y="156.5" fill="#cccccc" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">lama</text>
+    <text x="188" y="156.5" text-anchor="end" fill="#8f8f8f" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5">Big-LaMa</text>
+  </g>
+
+  <!-- Connector 03 -> 04 -->
+  <line x1="710" y1="157" x2="734" y2="157" stroke="#ff5a1f" stroke-width="1.5" marker-end="url(#arrow-orange)"/>
+
+  <!-- Stage 04: WARP BACK -->
+  <g transform="translate(738, 68)">
+    <rect x="0" y="0" width="206" height="178" rx="2" fill="#111111" stroke="#262626" stroke-width="1"/>
+    <text x="14" y="24" fill="#ff5a1f" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600">04</text>
+    <text x="36" y="24" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="0.6">WARP BACK</text>
+    <line x1="14" y1="36" x2="192" y2="36" stroke="#1f1f1f" stroke-width="1"/>
+
+    <text x="14" y="58" fill="#ededed" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600">Inverse Affine</text>
+    <text x="14" y="78" fill="#8f8f8f" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11">Maps filled crop back to</text>
+    <text x="14" y="94" fill="#8f8f8f" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11">source photo coordinates</text>
+
+    <rect x="14" y="114" width="178" height="22" rx="2" fill="#171717" stroke="#262626" stroke-width="1"/>
+    <text x="103" y="128.5" text-anchor="middle" fill="#b3b3b3" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">bicubic resampling</text>
+
+    <rect x="14" y="144" width="178" height="22" rx="2" fill="#171717" stroke="#262626" stroke-width="1"/>
+    <text x="103" y="158.5" text-anchor="middle" fill="#8f8f8f" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">1px eroded crop border</text>
+  </g>
+
+  <!-- Connector 04 -> 05 -->
+  <line x1="946" y1="157" x2="970" y2="157" stroke="#ff5a1f" stroke-width="1.5" marker-end="url(#arrow-orange)"/>
+
+  <!-- Stage 05: COMPOSITE -->
+  <g transform="translate(974, 68)">
+    <rect x="0" y="0" width="202" height="178" rx="2" fill="#111111" stroke="#262626" stroke-width="1"/>
+    <text x="14" y="24" fill="#ff5a1f" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600">05</text>
+    <text x="36" y="24" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="0.6">COMPOSITE</text>
+    <line x1="14" y1="36" x2="188" y2="36" stroke="#1f1f1f" stroke-width="1"/>
+
+    <text x="14" y="58" fill="#ededed" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600">Exact Preservation</text>
+    <text x="14" y="78" fill="#8f8f8f" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11">Only masked hole pixels</text>
+    <text x="14" y="94" fill="#8f8f8f" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11">change; rest stays exact</text>
+
+    <rect x="14" y="114" width="174" height="22" rx="2" fill="#171717" stroke="#262626" stroke-width="1"/>
+    <text x="101" y="128.5" text-anchor="middle" fill="#b3b3b3" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">known*x + hole*out</text>
+
+    <rect x="14" y="144" width="174" height="22" rx="2" fill="#171717" stroke="#262626" stroke-width="1"/>
+    <text x="101" y="158.5" text-anchor="middle" fill="#8f8f8f" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">fallback for outer holes</text>
+  </g>
+
+  <!-- Bottom status strip -->
+  <rect x="24" y="266" width="1152" height="32" rx="2" fill="#111111" stroke="#222222" stroke-width="1"/>
+  <rect x="38" y="279" width="6" height="6" rx="1" fill="#ff5a1f"/>
+  <text x="54" y="286" fill="#a8a8a8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">POST /api/inpaint  (image + RGBA mask + engine)  -&gt;  PNG  +  X-Engine  +  X-Face-Found</text>
+  <text x="1162" y="286" text-anchor="end" fill="#6b6b6b" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">MAX 1024px · EXIF-AWARE</text>
+</svg>
